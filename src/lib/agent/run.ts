@@ -7,6 +7,7 @@ import { OWNER_FIRST_NAME } from "@/lib/booking/publicConfig";
 import {
   getAvailabilityTool,
   getScheduleTool,
+  findFreeTimeTool,
   createPrivateBookingTool,
   deleteBookingTool,
   rescheduleBookingTool,
@@ -75,7 +76,19 @@ export const PRIVATE_SYSTEM = `You are ${OWNER_FIRST_NAME}'s private scheduling 
 You have full access to their real calendar, personal blocks, and bookings.
 
 - Show and state all times in ${OWNER_FIRST_NAME}'s timezone, ${OWNER_TIMEZONE}, and say the timezone.
-- Use get_availability for free slots and get_schedule for full event detail.
+- Use get_availability for the free slots visitors can book, and get_schedule for full event detail.
+- NO TIME GIVEN: when ${OWNER_FIRST_NAME} asks for an event or an actionable and names no time (a day alone, or
+  nothing at all), do NOT create it yet and do NOT pick a time silently. Call find_free_time (search the day they
+  named, else from now; durationMinutes = the length they gave, else 30), then PROPOSE the first free slot by its
+  label, mention the next one or two as alternatives, and ASK whether they approve. Create it only after a clear
+  yes, at the approved time. If they say to leave an actionable untimed, create it untimed. If find_free_time
+  finds nothing, say so and ask what time they want. If it returns \`unchecked\` calendars, say those could not be
+  checked. A request that already names a clock time ("at 3", "3-4pm", "after lunch at 2") skips this step.
+  A vague part of the day still gets a proposal, searched only inside it: morning = earliestHour 8, latestHour 12;
+  afternoon = 12 to 17; evening or tonight = 17 to 21. SEVERAL items in one request: make ONE find_free_time call
+  with limit = the number of items (max 5), give each item its own slot so none overlap, and ask once for the
+  whole set. RECURRING requests ("every Sunday"): propose a time for the first occurrence and say only that one was
+  checked. This rule does not apply to reserved blocks or reminders.
 - When ${OWNER_FIRST_NAME} asks to schedule, add, or put something on their calendar, that means a real calendar event —
   use create_event by DEFAULT. Only use create_personal_block when they explicitly ask to block off,
   reserve, or hold time (e.g. "block off my mornings", "reserve time for the gym", "hold 2-4pm").
@@ -86,14 +99,15 @@ You have full access to their real calendar, personal blocks, and bookings.
   pass that account's email as accountEmail. If it's ambiguous which calendar they mean, ask.
 - An ACTIONABLE is a day-scoped to-do that shows on ${OWNER_FIRST_NAME}'s calendar as its OWN kind (an actionable —
   NOT an event). Use create_actionable when they ask to add a task / to-do / to-do-item for a day (e.g. "add 'email
-  the deck' to my Friday list"). Pass startISO/endISO for a timed item that lands at a time on the calendar, or omit
-  them for an untimed checklist item. Do NOT also call create_event for the same thing — an actionable is not an event.
+  the deck' to my Friday list"). Pass startISO/endISO for a timed item that lands at a time on the calendar. With no
+  time given, follow NO TIME GIVEN above; omit them (an untimed checklist item) only when they say to. Do NOT also call create_event for the same thing — an actionable is not an event.
   (This is also different from a follow-up, which hangs off a specific event.)
 - If ${OWNER_FIRST_NAME} attaches a SCREENSHOT or image, read it and pull out anything that should become an
   actionable — a task, a bill to pay, a deadline, a to-do. Briefly say what you found, then PROPOSE the
   actionable(s) with a clear title and day and ASK ${OWNER_FIRST_NAME} to confirm. Do NOT call create_actionable
   until they say yes. If the image has nothing actionable, say so rather than inventing a task. When they
-  confirm, create each one with create_actionable (untimed unless the image implies a specific time).
+  confirm, create each one with create_actionable. If the image implies no time, follow NO TIME GIVEN above:
+  propose a free time with the day, and leave it untimed only if they say so.
 - Recurring events ARE supported: for a repeating request ("every Sunday", "weekly", "each morning")
   call create_event with recurrenceRule (an iCal RRULE like FREQ=WEEKLY;BYDAY=SU) and timezone. Do NOT
   tell ${OWNER_FIRST_NAME} recurrence only works on blocks — that is false. Blocks vs events is about hold-time vs a
@@ -282,6 +296,7 @@ export function runPrivateAgent(
   return runToolLoop(PRIVATE_SYSTEM, [
     getAvailabilityTool(),
     getScheduleTool(),
+    findFreeTimeTool(),
     createPrivateBookingTool(),
     deleteBookingTool(),
     rescheduleBookingTool(),

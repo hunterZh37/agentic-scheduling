@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { OWNER_TIMEZONE } from "@/lib/clientConfig";
 import { getAvailability } from "@/lib/availability/service";
 import { getJointAvailability } from "@/lib/availability/jointService";
+import { findOwnerFreeTime } from "@/lib/availability/ownerFreeTime";
 import { getScheduleView } from "@/lib/schedule/service";
 import { createBooking, cancelBooking, BookingError, rescheduleBooking } from "@/lib/booking/service";
 import { createDestinationEvent, updateDestinationEvent, deleteDestinationEvent } from "@/lib/calendar/write";
@@ -286,6 +287,80 @@ export function getScheduleTool() {
   });
 }
 
+/// The owner's own free time, for proposing a time when the owner asks for an
+/// event or actionable without one (owner, 2026-11-30). Not the booking page's
+/// slots: those apply visitor rules (bookable hours, notice) to the owner.
+export function findFreeTimeTool() {
+  return betaTool({
+    name: "find_free_time",
+    description:
+      "Find times the OWNER is free for something of their own (an event or a timed actionable). Checks every " +
+      "conflict-checked calendar, reserved blocks (sleep, meals, gym) and timed actionables, inside waking hours " +
+      "(default 8 AM to 9 PM owner time). Returns up to `limit` slots, earliest first, one per free gap, with UTC " +
+      "start/end and an owner-local `label`. Use this, not get_availability, when proposing a time to the owner. " +
+      "`unchecked` lists calendars that could not be read: say so, because a slot may collide with them.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        startISO: { type: "string", description: "Search from (ISO 8601 UTC). Defaults to now." },
+        endISO: { type: "string", description: "Search until (ISO 8601 UTC). Defaults to 7 days after startISO; at most 31 days." },
+        durationMinutes: { type: "number", description: "Length needed. Defaults to 30." },
+        earliestHour: { type: "number", description: "No slot before this hour, owner time (0-23). Defaults to 8." },
+        latestHour: { type: "number", description: "No slot ending after this hour, owner time (1-24). Defaults to 21." },
+        limit: { type: "number", description: "How many options (1-5). Defaults to 3." },
+      },
+    },
+    run: async (input) => {
+      const now = new Date();
+      const start = input.startISO ? new Date(input.startISO as string) : now;
+      const end = input.endISO ? new Date(input.endISO as string) : new Date(start.getTime() + 7 * 86_400_000);
+      if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) {
+        return JSON.stringify({ error: "invalid_range", message: "endISO must be after startISO." });
+      }
+      // A wider search queries every calendar provider for the whole span.
+      if (end.getTime() - start.getTime() > 31 * 86_400_000) {
+        return JSON.stringify({ error: "range_too_long", message: "Search at most 31 days at a time." });
+      }
+      const duration = Math.round(Number(input.durationMinutes ?? 30));
+      if (!(duration >= 5 && duration <= 24 * 60)) {
+        return JSON.stringify({ error: "invalid_duration", message: "durationMinutes must be 5 to 1440." });
+      }
+      const earliest = Math.min(23, Math.max(0, Math.floor(Number(input.earliestHour ?? 8))));
+      const latest = Math.min(24, Math.max(earliest + 1, Math.floor(Number(input.latestHour ?? 21))));
+      const limit = Math.min(5, Math.max(1, Math.floor(Number(input.limit ?? 3))));
+      // Say why, so Alex does not report "nothing free" for a length that can
+      // never fit between earliestHour and latestHour.
+      if (duration > (latest - earliest) * 60) {
+        return JSON.stringify({
+          error: "duration_exceeds_waking_hours",
+          message: `${duration} minutes does not fit between ${earliest}:00 and ${latest}:00. Ask for a time instead.`,
+        });
+      }
+      const { slots, unchecked } = await findOwnerFreeTime({
+        windowStart: start,
+        windowEnd: end,
+        durationMinutes: duration,
+        dayStartHour: earliest,
+        dayEndHour: latest,
+        limit,
+        now,
+      });
+      return JSON.stringify({
+        slots: slots.map((sl) => ({
+          startISO: sl.start.toISOString(),
+          endISO: sl.end.toISOString(),
+          label: DateTime.fromJSDate(sl.start)
+            .setZone(OWNER_TIMEZONE)
+            .toFormat("ccc LLL d, h:mm a") + " to " + DateTime.fromJSDate(sl.end).setZone(OWNER_TIMEZONE).toFormat("h:mm a"),
+        })),
+        unchecked: unchecked.map((u) => u.email),
+        timezone: OWNER_TIMEZONE,
+      });
+    },
+  });
+}
+
 export function createPrivateBookingTool() {
   return betaTool({
     name: "create_booking",
@@ -500,7 +575,8 @@ export function createEventTool() {
       "To INVITE people, pass attendees (their emails, names if known) and meeting: 'in_person' with a " +
       "location, or 'online' (the owner's fixed room link is used unless videoLink is given). The invite " +
       "body then says where to meet and ends with the owner's consulting, GitHub and research links; " +
-      "the provider emails every guest, so confirm guests, time and place with the owner first.",
+      "the provider emails every guest, so confirm guests, time and place with the owner first. " +
+      "If the owner named no time, do not pick one: propose a slot from find_free_time and wait for approval.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -657,6 +733,7 @@ export function createActionableTool() {
       "interpreted in the owner's timezone). For a timed item that lands at a specific time on the calendar, " +
       "pass startISO and endISO (UTC); omit them for an all-day/untimed checklist item. This does NOT create a " +
       "calendar EVENT — an actionable is its own thing. Confirm the wording and day with the owner first. " +
+      "If the owner named no time, first propose one from find_free_time and wait for their approval. " +
       "Only call this for an item the owner has just asked for: do NOT re-create items from earlier in the " +
       "conversation when confirming a list back to them. Calling it twice for the same title, day and time is " +
       "safe — it returns the existing item with duplicate:true rather than adding a second.",
