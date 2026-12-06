@@ -26,6 +26,8 @@ and your data stays local.**
   <img alt="Claude" src="https://img.shields.io/badge/Claude-tool_calling-d97706">
 </p>
 
+![Intro: three calendars merge into one, you text the agent "find 30 min with Sam next week", it scans every calendar, finds Thursday 2:00 PM free on all three, and books it](docs/media/intro.gif)
+
 ![Demo: each feature captioned then shown: the agent-run calendar, agentic scheduling over chat, the booking page, reminders, and the Chrome extension](docs/media/demo.gif)
 
 *The tour. Each feature gets a one-line caption, then the visual: the calendar UI,
