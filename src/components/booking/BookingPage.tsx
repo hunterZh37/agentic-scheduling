@@ -385,6 +385,14 @@ export function BookingPage({
                 belong on a JOINT page, so it is owner-page only. */}
             {!team && (
               <p className={styles.practice}>
+                {HOST.initiative.name} &middot;{" "}
+                <a href={HOST.initiative.url} target="_blank" rel="noopener noreferrer">
+                  {HOST.initiative.domain}
+                </a>
+              </p>
+            )}
+            {!team && (
+              <p className={styles.practice}>
                 Consulting &middot;{" "}
                 <a href={HOST.practice.url} target="_blank" rel="noopener noreferrer">
                   {HOST.practice.domain}

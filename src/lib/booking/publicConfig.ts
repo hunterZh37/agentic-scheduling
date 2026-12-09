@@ -24,7 +24,7 @@ const PRACTICE_FIELDS = [
   "AI automation",
   "robotics",
   "product development",
-  "intelligence safety",
+  "cybersecurity",
 ];
 const PRACTICE_FIELDS_PROSE =
   PRACTICE_FIELDS.length > 1
@@ -47,12 +47,12 @@ export const HOST = {
   practice: {
     name: "Hunter Zhang Consulting",
     domain: "hunterzhangconsulting.com",
-    url: "https://hunterzhangconsulting.com",
+    url: "https://www.hunterzhangconsulting.com/",
     /// Discrete consulting areas, one per line in the booking rail. Written in
     /// mid-sentence casing because `fields` below splices them into prose.
     fieldList: PRACTICE_FIELDS,
     /// The same areas as prose, for the meta descriptions and the noscript
-    /// fallback ("AI automation, robotics, …, and intelligence safety").
+    /// fallback ("AI automation, robotics, …, and cybersecurity").
     fields: PRACTICE_FIELDS_PROSE,
   },
   /// The owner's research site, linked from the booking rail.
@@ -60,6 +60,13 @@ export const HOST = {
   /// The owner's open-source mail and messages agent, advertised from the
   /// booking rail under the research link.
   messagingAgentUrl: "https://github.com/hunterZh37/messaging-agent",
+  /// The owner's initiative (low-latency robot teleoperation), shown under the
+  /// owner's name above the consulting line.
+  initiative: {
+    name: "Protocol Z",
+    domain: "protocolvr.com",
+    url: "https://protocolvr.com/",
+  },
   /// The owner's GitHub profile: the invite footer's GitHub link. Env
   /// overrides the default so a fork can point it elsewhere.
   githubUrl: process.env.NEXT_PUBLIC_OWNER_GITHUB ?? "https://github.com/hunterZh37",
