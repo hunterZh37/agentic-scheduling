@@ -23,7 +23,7 @@ import {
 } from '@evenrealities/even_hub_sdk'
 import { todayScreen, alexScreen, pageOfLine, todayLines, type Today } from './lens'
 import { ask, getToday, pcmToBase64, ApiError, type ChatTurn } from './api'
-import { mountPhoneUi, TOKEN_KEY } from './phone'
+import { mountPhoneUi, TOKEN_KEY, type AskResult } from './phone'
 
 type Mode = 'today' | 'listening' | 'thinking' | 'alex' | 'setup'
 
@@ -46,6 +46,9 @@ let alex = { heard: '', reply: '' }
 // the plugin starts fresh and simply reloads Today. A chat in progress is lost.
 
 let token = ''
+/// True from the moment a phone Send is accepted until its answer lands. Set
+/// before the first await, so two quick Sends cannot both reach the server.
+let phoneBusy = false
 let audio: Uint8Array[] = []
 let recordTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -123,29 +126,50 @@ async function stopListening(send: boolean) {
   await send_({ audio: pcmToBase64(chunks) })
 }
 
-async function send_(input: { audio: string } | { text: string }) {
+/// Plain words for the lens and the phone when Alex cannot answer.
+function failureText(code: string): string {
+  if (code === 'rate_limited') return 'Too many requests this hour. Try later.'
+  if (code === 'text_too_long') return 'That was too long for Alex (2,000 characters max). Try a shorter message.'
+  if (code === 'unauthorized') return 'Your glasses token was not accepted. Paste a new one on your phone.'
+  if (code === 'network') return 'Could not reach Alex. Check your connection and try again.'
+  return `Alex could not answer (${code}).`
+}
+
+async function send_(input: { audio: string } | { text: string }): Promise<{ ok: true; reply: string } | { ok: false; message: string }> {
+  // Set synchronously, before any await, so a second Send (phone) or tap
+  // (glasses) arriving now sees 'thinking' and is refused.
   mode = 'thinking'
   alex = { heard: 'text' in input ? input.text : '', reply: '' }
   await render()
+  let result: { ok: true; reply: string } | { ok: false; message: string }
   try {
     const r = await ask(token, input, history)
     alex = { heard: r.heard, reply: r.reply }
     if (r.heard) history = [...history, { role: 'user' as const, content: r.heard }, { role: 'assistant' as const, content: r.reply }].slice(-12)
     lastChatAt = Date.now()
+    result = { ok: true, reply: r.reply }
   } catch (e) {
     const code = e instanceof ApiError ? e.code : 'network'
-    alex = { heard: alex.heard, reply: code === 'rate_limited' ? 'Too many requests this hour. Try later.' : `Alex could not answer (${code}).` }
+    const message = failureText(code)
+    alex = { heard: alex.heard, reply: message }
+    result = { ok: false, message }
+    if (code === 'unauthorized') {
+      mode = 'setup'
+      await render()
+      return result
+    }
   }
   mode = 'alex'
   page = 0
   await render()
   // Alex may have changed the calendar: refresh the list in the background.
   void refreshToday()
+  return result
 }
 
 // --- input ----------------------------------------------------------------------
 async function onTap() {
-  console.log('[alex] tap in mode', mode)
+  if (phoneBusy) return // a phone Send is on its way; don't race it with speech
   if (mode === 'today' || mode === 'alex') return startListening()
   if (mode === 'listening') return stopListening(true)
 }
@@ -219,11 +243,18 @@ async function main() {
       mode = 'today'
       await refreshToday(true)
     },
-    async (text) => {
-      if (!token || mode === 'thinking') return
-      if (mode === 'listening') await stopListening(false)
-      if (Date.now() - lastChatAt > CHAT_IDLE_MS) history = []
-      await send_({ text })
+    async (text): Promise<AskResult> => {
+      if (!token) return { status: 'no_token' }
+      if (mode === 'thinking' || phoneBusy) return { status: 'busy' }
+      phoneBusy = true
+      try {
+        if (mode === 'listening') await stopListening(false)
+        if (Date.now() - lastChatAt > CHAT_IDLE_MS) history = []
+        const r = await send_({ text })
+        return r.ok ? { status: 'sent', reply: r.reply } : { status: 'error', message: r.message }
+      } finally {
+        phoneBusy = false
+      }
     },
   )
   if (!token) mode = 'setup'
