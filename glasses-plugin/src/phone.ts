@@ -90,14 +90,52 @@ export function mountPhoneUi(
   $<HTMLButtonElement>('#save').onclick = async () => {
     const value = tok.value.trim()
     if (!value) return
-    const ok = await bridge.setLocalStorage(TOKEN_KEY, value)
+    const ok = await saveToken(bridge, value)
     tok.value = ''
-    if (ok) {
-      setSaved(true)
-      tokNote.textContent = 'Saved on this phone.'
-      onSaved(value)
-    } else {
-      tokNote.textContent = 'Could not save. Try again.'
+    setSaved(true)
+    // Use it now either way; ok says whether it will survive an app restart.
+    onSaved(value)
+    tokNote.textContent = ok
+      ? 'Saved on this phone.'
+      : 'Using it now. The Even app would not store it, so you may need to paste it again after a restart.'
+  }
+}
+
+/// Store the token in the Even app's SDK storage (the reliable one). When the
+/// host refuses (seen on a QR-loaded dev build, 2026-12-10), fall back to the
+/// WebView's localStorage, which may not survive a restart but often does.
+async function saveToken(bridge: EvenAppBridge, value: string): Promise<boolean> {
+  let ok = false
+  try {
+    ok = (await Promise.race([bridge.setLocalStorage(TOKEN_KEY, value), new Promise<boolean>((r) => setTimeout(() => r(false), 3000))])) === true
+  } catch {
+    ok = false
+  }
+  try {
+    localStorage.setItem(TOKEN_KEY, value)
+    if (!ok) ok = localStorage.getItem(TOKEN_KEY) === value
+  } catch {
+    // Storage blocked: the token still works for this session.
+  }
+  return ok
+}
+
+/// Read the token: SDK storage first, then the WebView fallback.
+export async function loadToken(bridge: EvenAppBridge): Promise<string> {
+  let t = ''
+  try {
+    // A host without the bridge never answers; give up after 3 s so the
+    // WebView fallback below still gets its turn.
+    t = (await Promise.race([bridge.getLocalStorage(TOKEN_KEY), new Promise<string>((r) => setTimeout(() => r(''), 3000))])) ?? ''
+  } catch {
+    t = ''
+  }
+  if (!t) {
+    try {
+      t = localStorage.getItem(TOKEN_KEY) ?? ''
+    } catch {
+      t = ''
     }
   }
+  return t
 }

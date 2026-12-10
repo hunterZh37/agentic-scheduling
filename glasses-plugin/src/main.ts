@@ -23,7 +23,7 @@ import {
 } from '@evenrealities/even_hub_sdk'
 import { todayScreen, alexScreen, pageOfLine, todayLines, type Today } from './lens'
 import { ask, getToday, pcmToBase64, ApiError, type ChatTurn } from './api'
-import { mountPhoneUi, TOKEN_KEY, type AskResult } from './phone'
+import { mountPhoneUi, loadToken, type AskResult } from './phone'
 
 type Mode = 'today' | 'listening' | 'thinking' | 'alex' | 'setup'
 
@@ -231,7 +231,7 @@ const PAGE = {
 
 async function main() {
   bridge = await waitForEvenAppBridge()
-  token = (await q(() => bridge.getLocalStorage(TOKEN_KEY))) ?? ''
+  token = await loadToken(bridge)
   // Simulator only: `?devToken=` with a throwaway local token. import.meta.env.DEV
   // is false in `vite build`, so this branch is not in the packed plugin.
   if (import.meta.env.DEV && !token) token = new URLSearchParams(location.search).get('devToken') ?? ''
