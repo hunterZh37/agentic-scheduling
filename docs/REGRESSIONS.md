@@ -698,6 +698,12 @@ Deliberately separate from `/api/cron/monitor`, which is the deep synthetic
 check and **alerts over WhatsApp and email** — polling that on every push would
 spam the owner.
 
+## Glasses (Even G2 plugin)
+
+| # | Symptom you reported | Cause | Guard |
+|---|---|---|---|
+| 77 | "updates do not happen in real-time with newly added events": an actionable added on the dashboard at 3:42 PM was not on the lens | Two delays stacked: `/api/agent/today` cached its sources for 2 minutes per server instance, and the plugin polled once a minute, so a new item could take up to 3 minutes to appear. Reproduced: the live feed showed the item only after the cache window | `test` `src/app/api/agent/today/route.test.ts`: a repeat poll inside 15 s is served from cache, a poll after 15 s reloads, and `fresh=1` always reloads (fails on the old 2-minute cache). The plugin polls every 15 s while open and sends `fresh=1` right after Alex answers, on foreground and on Refresh. Lens timing on the real glasses: `manual` |
+
 ## Known gaps
 
 Honest list of what is **not** covered:

@@ -10,17 +10,21 @@ export const maxDuration = 30;
 
 // The dashboard's Schedule "Today" list for the owner's glasses, always on.
 //
-//   GET /api/agent/today?view=timeline|sections
+//   GET /api/agent/today?view=timeline|sections[&fresh=1]
 //   Authorization: Bearer <GLASSES_TOKEN>
 //   -> 200 { date, now, timezone, view, rows: [{ key, kind, tag, title, time, done, carriedOver, recurring }], nowIndex, warnings }
 //
 // Read-only and no model call. Same token as /api/agent/ask. The sources are
-// cached for CACHE_MS per server instance, so a plugin polling every minute
-// reads the database and calendars at most once every two minutes (database
-// compute is the scarce resource; see the Neon compute-limit outage). The
-// now-line and done marks from the cache are re-laid out on every request.
+// cached for CACHE_MS per server instance, and `fresh=1` skips the cache (the
+// plugin sends it right after Alex changes something). The plugin polls only
+// while the Even app is open on an unlocked phone, so this costs database
+// compute only while the glasses are in use (see the Neon compute-limit
+// outage). The now-line is re-laid out on every request.
+//
+// CACHE_MS was 2 minutes: with a 60 s poll a new event took up to 3 minutes
+// to reach the lens (REGRESSIONS #77).
 
-const CACHE_MS = 2 * 60 * 1000;
+const CACHE_MS = 15 * 1000;
 let cache: { at: number; day: string; src: TodaySources } | null = null;
 
 export function OPTIONS(): NextResponse {
@@ -40,7 +44,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const now = DateTime.now().setZone(OWNER_TIMEZONE);
   const day = now.startOf("day");
   const dayKey = day.toISODate()!;
-  if (!cache || cache.day !== dayKey || now.toMillis() - cache.at > CACHE_MS) {
+  const fresh = new URL(req.url).searchParams.get("fresh") === "1";
+  if (fresh || !cache || cache.day !== dayKey || now.toMillis() - cache.at > CACHE_MS) {
     cache = { at: now.toMillis(), day: dayKey, src: await loadTodaySources(day) };
   }
   return NextResponse.json(buildLensToday(cache.src, day, now, OWNER_TIMEZONE, view), {

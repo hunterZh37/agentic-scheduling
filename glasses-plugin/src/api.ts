@@ -38,7 +38,9 @@ async function call<T>(path: string, token: string, init: RequestInit = {}, time
 
 /// Sections view: everything happening today without the reserved blocks
 /// (sleep, meals, email), which the owner does not want on the lens.
-export const getToday = (token: string) => call<Today>('/api/agent/today?view=sections', token)
+/// `fresh` skips the server's 15 s cache: used right after Alex changes something.
+export const getToday = (token: string, fresh = false) =>
+  call<Today>(`/api/agent/today?view=sections${fresh ? '&fresh=1' : ''}`, token)
 
 /// Send speech (base64 PCM) or typed text, with the conversation so far.
 export const ask = (token: string, input: { audio: string } | { text: string }, history: ChatTurn[]) =>

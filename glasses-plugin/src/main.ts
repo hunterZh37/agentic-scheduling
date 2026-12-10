@@ -28,7 +28,9 @@ import { mountPhoneUi, loadToken, type AskResult } from './phone'
 type Mode = 'today' | 'listening' | 'thinking' | 'alex' | 'setup'
 
 const MAIN = { containerID: 1, containerName: 'main' }
-const POLL_MS = 60_000
+/// While the Even app is open. 60 s made a new event take up to 3 minutes to
+/// show (REGRESSIONS #77); the server caches 15 s, so this is near real time.
+const POLL_MS = 15_000
 const MAX_RECORD_MS = 30_000
 const CHAT_IDLE_MS = 10 * 60_000
 const MENU = { yes: 1, no: 2, refresh: 3, newChat: 4 }
@@ -87,10 +89,10 @@ async function render() {
   return show(s.text)
 }
 
-async function refreshToday(jumpToNow = false) {
+async function refreshToday(jumpToNow = false, fresh = false) {
   if (!token) return
   try {
-    today = await getToday(token)
+    today = await getToday(token, fresh)
     if (jumpToNow) page = pageOfLine(todayLines(today).nowLine)
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) {
@@ -163,7 +165,7 @@ async function send_(input: { audio: string } | { text: string }): Promise<{ ok:
   page = 0
   await render()
   // Alex may have changed the calendar: refresh the list in the background.
-  void refreshToday()
+  void refreshToday(false, true)
   return result
 }
 
@@ -191,7 +193,7 @@ async function onScroll(dir: 1 | -1) {
 }
 
 async function onMenu(id: number) {
-  if (id === MENU.refresh) return refreshToday(true)
+  if (id === MENU.refresh) return refreshToday(true, true)
   if (id === MENU.newChat) {
     history = []
     mode = 'today'
@@ -241,7 +243,7 @@ async function main() {
     async (t) => {
       token = t
       mode = 'today'
-      await refreshToday(true)
+      await refreshToday(true, true)
     },
     async (text): Promise<AskResult> => {
       if (!token) return { status: 'no_token' }
@@ -283,7 +285,7 @@ async function main() {
       const t = event.sysEvent.eventType ?? 0
       if (t === OsEventTypeList.CLICK_EVENT) return void onTap()
       if (t === OsEventTypeList.DOUBLE_CLICK_EVENT) return void onDoubleTap()
-      if (t === OsEventTypeList.FOREGROUND_ENTER_EVENT) return void refreshToday(mode === 'today')
+      if (t === OsEventTypeList.FOREGROUND_ENTER_EVENT) return void refreshToday(mode === 'today', true)
       if (t === OsEventTypeList.FOREGROUND_EXIT_EVENT && mode === 'listening') return void stopListening(false)
       if (t === OsEventTypeList.ABNORMAL_EXIT_EVENT || t === OsEventTypeList.SYSTEM_EXIT_EVENT) {
         void q(() => bridge.audioControl(false))
