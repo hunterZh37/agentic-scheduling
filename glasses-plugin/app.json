@@ -1,0 +1,20 @@
+{
+  "package_id": "com.hunterzhang.alexglasses",
+  "edition": "202601",
+  "name": "Alex",
+  "version": "0.1.0",
+  "min_sdk_version": "0.0.16",
+  "entrypoint": "index.html",
+  "permissions": [
+    {
+      "name": "network",
+      "desc": "Reads your Today list and talks to Alex, your scheduling assistant.",
+      "whitelist": ["https://bookwithhunter.com"]
+    },
+    {
+      "name": "g2-microphone",
+      "desc": "Hears what you say to Alex while you hold the conversation open."
+    }
+  ],
+  "supported_languages": ["en"]
+}

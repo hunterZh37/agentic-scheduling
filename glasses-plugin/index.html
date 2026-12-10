@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alex</title>
+    <style>
+      :root { --text:#232323; --dim:#7B7B7B; --bg:#FFFFFF; --surface:#EEEEEE; --input:rgba(35,35,35,.08); --accent:#FEF991; }
+      @media (prefers-color-scheme: dark) { :root { --text:#FFFFFF; --dim:#8A8A8A; --bg:#111111; --surface:#1A1A1A; --input:rgba(255,255,255,.08); } }
+      * { box-sizing: border-box; }
+      body { margin:0; padding:20px; background:var(--bg); color:var(--text); font:400 16px/1.45 "FK Grotesk Neue", system-ui, sans-serif; letter-spacing:-.01em; }
+      h1 { font-size:34px; font-weight:700; letter-spacing:-.02em; margin:8px 0 4px; }
+      .dim { color:var(--dim); }
+      .small { font-size:13px; }
+      .card { background:var(--surface); border-radius:12px; padding:16px; margin:24px 0; }
+      .card p { margin:4px 0; }
+      label { display:block; font-size:11px; font-weight:500; letter-spacing:.04em; text-transform:uppercase; color:var(--dim); margin-bottom:8px; }
+      input, textarea { width:100%; resize:vertical; font:inherit; color:inherit; background:var(--input); border:0; border-radius:8px; padding:12px; min-height:44px; }
+      button { margin-top:12px; width:100%; min-height:44px; font:500 16px system-ui, sans-serif; border:0; border-radius:8px; background:var(--accent); color:#232323; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

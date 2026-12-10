@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { DateTime } from "luxon";
 import { optionalEnv } from "@/lib/env";
 import { OWNER_TIMEZONE } from "@/lib/clientConfig";
-import { tokenMatches } from "@/lib/agent/glassesAsk";
+import { tokenMatches, GLASSES_CORS } from "@/lib/agent/glassesAsk";
 import { buildLensToday, loadTodaySources, type TodaySources } from "@/lib/glasses/today";
 
 export const runtime = "nodejs";
@@ -23,13 +23,17 @@ export const maxDuration = 30;
 const CACHE_MS = 2 * 60 * 1000;
 let cache: { at: number; day: string; src: TodaySources } | null = null;
 
+export function OPTIONS(): NextResponse {
+  return new NextResponse(null, { status: 204, headers: GLASSES_CORS });
+}
+
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const expected = optionalEnv("GLASSES_TOKEN");
-  if (!expected) return NextResponse.json({ error: "glasses_not_configured" }, { status: 503 });
+  if (!expected) return NextResponse.json({ error: "glasses_not_configured" }, { status: 503, headers: GLASSES_CORS });
   if (!tokenMatches(expected, req.headers.get("authorization"))) {
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
     console.warn(JSON.stringify({ event: "glasses_today_rejected", ip }));
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: GLASSES_CORS });
   }
 
   const view = new URL(req.url).searchParams.get("view") === "sections" ? "sections" : "timeline";
@@ -40,6 +44,6 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     cache = { at: now.toMillis(), day: dayKey, src: await loadTodaySources(day) };
   }
   return NextResponse.json(buildLensToday(cache.src, day, now, OWNER_TIMEZONE, view), {
-    headers: { "cache-control": "no-store" },
+    headers: { ...GLASSES_CORS, "cache-control": "no-store" },
   });
 }

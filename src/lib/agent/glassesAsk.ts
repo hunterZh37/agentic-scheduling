@@ -43,3 +43,28 @@ export function toMessages(body: unknown): { messages: ChatMessage[] } | { error
   while (past.length && past[0].role !== "user") past.shift();
   return { messages: [...past, { role: "user", content: text.trim() }] };
 }
+
+/// CORS for the glasses routes. The plugin runs in the Even app's WebView, a
+/// real browser on a different origin, and sends an Authorization header, so
+/// every response (errors included) needs these and the preflight needs a 204.
+/// "*" is safe here: auth is a bearer token the page must hold, never a cookie.
+export const GLASSES_CORS: Record<string, string> = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "authorization, content-type",
+  "access-control-max-age": "86400",
+};
+
+/// The longest recording the glasses may send: 60 s of 16 kHz 16-bit mono.
+export const MAX_AUDIO_BYTES = 60 * 16000 * 2;
+
+/// Decode the plugin's base64 PCM, or an error code.
+export function decodeAudio(b64: unknown): { pcm: Uint8Array } | { error: string } {
+  if (typeof b64 !== "string" || !b64) return { error: "invalid_audio" };
+  // base64 inflates by 4/3; reject before decoding a huge string.
+  if (b64.length > Math.ceil(MAX_AUDIO_BYTES / 3) * 4 + 4) return { error: "audio_too_long" };
+  const pcm = new Uint8Array(Buffer.from(b64, "base64"));
+  // Under a quarter second is a stray tap, not speech.
+  if (pcm.length < 16000 / 2) return { error: "audio_too_short" };
+  return { pcm };
+}

@@ -129,3 +129,17 @@ describe("transcribeAudio", () => {
     expect(await transcribeAudio("https://api.twilio.com/media/AB0", "audio/ogg")).toBe("");
   });
 });
+
+describe("pcm16ToWav", () => {
+  it("writes a 44-byte RIFF/WAVE header for 16 kHz mono 16-bit", async () => {
+    const { pcm16ToWav } = await import("./transcribe");
+    const wav = pcm16ToWav(new Uint8Array(1000));
+    const v = new DataView(wav.buffer);
+    const tag = (o: number) => String.fromCharCode(...wav.slice(o, o + 4));
+    expect(wav.length).toBe(1044);
+    expect([tag(0), tag(8), tag(12), tag(36)]).toEqual(["RIFF", "WAVE", "fmt ", "data"]);
+    expect(v.getUint32(24, true)).toBe(16000);
+    expect(v.getUint16(34, true)).toBe(16);
+    expect(v.getUint32(40, true)).toBe(1000);
+  });
+});
