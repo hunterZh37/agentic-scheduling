@@ -46,6 +46,7 @@ const PROCESS_LABEL: Record<string, { name: string; sub: string }> = {
   "team-agent": { name: "Team booking", sub: "joint link chat" },
   "sms-agent": { name: "SMS / WhatsApp", sub: "text channel" },
   "voice-agent": { name: "Voice notes", sub: "spoken commands" },
+  "glasses-agent": { name: "Glasses", sub: "Even G2, by voice" },
   "peer-agent": { name: "Agent-to-agent", sub: "peer scheduling" },
   "requester-agent": { name: "Outbound", sub: "agent-to-agent" },
   agent: { name: "Other", sub: "uncategorized" },

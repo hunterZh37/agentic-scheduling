@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { gateDestructiveTools } from "./glassesGate";
 import { OWNER_TIMEZONE } from "@/lib/clientConfig";
 import { toMessageContent, type ImageChatMessage } from "./imageContent";
 import { addUsage, zeroCounts } from "@/lib/usage/pricing";
@@ -157,6 +158,12 @@ You have full access to their real calendar, personal blocks, and bookings.
 - Be concise and direct. Lead with the answer.
 ${WEB_FORMATTING}`;
 
+/// The owner talking through Even Realities G2 glasses: speech in, a small lens
+/// out. Overrides the chat-bubble formatting above.
+const GLASSES_SYSTEM = `This message came from ${OWNER_FIRST_NAME}'s smart glasses: speech-to-text in, a small heads-up display out.
+- Reply in plain text, no markdown, no bullets. Keep it under about 300 characters; the reader scrolls with a ring.
+- Speech-to-text mishears names and times. Before you delete, move, cancel or reschedule anything, say exactly what will change (title, day, time) and end with "Confirm?". Those tools refuse to run until ${OWNER_FIRST_NAME}'s next message is a plain yes.`;
+
 const SMS_CHANNEL_SYSTEM = `You are replying over SMS/WhatsApp. Keep replies short and conversational — plain text only, NO markdown, no bullet characters or bold, ideally under ~600 characters.`;
 
 /// Extra instruction when the user's message was a voice note (transcribed to
@@ -291,9 +298,12 @@ export async function runToolLoop(
 /// channels like SMS/WhatsApp where replies should be short plain text.
 export function runPrivateAgent(
   messages: ChatMessage[],
-  opts?: { concise?: boolean; voiceTranscript?: string; signal?: AbortSignal }
+  opts?: { concise?: boolean; voiceTranscript?: string; signal?: AbortSignal; channel?: "glasses" }
 ): Promise<string> {
-  return runToolLoop(PRIVATE_SYSTEM, [
+  const glasses = opts?.channel === "glasses";
+  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  const lastUserText = typeof lastUser?.content === "string" ? lastUser.content : undefined;
+  const tools = [
     getAvailabilityTool(),
     getScheduleTool(),
     findFreeTimeTool(),
@@ -320,10 +330,15 @@ export function runPrivateAgent(
     setReminderTool(),
     listRemindersTool(),
     cancelReminderTool(),
-  ], messages, {
+  ];
+  // Glasses: deletes and moves wait for an explicit "yes" turn (see glassesGate).
+  return runToolLoop(glasses ? `${PRIVATE_SYSTEM}\n${GLASSES_SYSTEM}` : PRIVATE_SYSTEM,
+    glasses ? gateDestructiveTools(tools, lastUserText) : tools, messages, {
     ...opts,
     // Distinguish the channel the private agent ran on, for the usage panel.
-    process: opts?.concise ? "sms-agent" : opts?.voiceTranscript ? "voice-agent" : "dashboard-agent",
+    process: glasses
+      ? "glasses-agent"
+      : opts?.concise ? "sms-agent" : opts?.voiceTranscript ? "voice-agent" : "dashboard-agent",
     // Owner's own turns: safe to store the prompt + reply for the recent-turns view.
     captureContent: true,
   });

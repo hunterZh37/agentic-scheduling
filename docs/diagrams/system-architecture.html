@@ -5036,7 +5036,7 @@
 
         <!-- Connection paths (before components for correct z-order) -->
         <path data-edge-from="visitor" data-edge-to="proxy" data-edge-label="HTTPS, two public hosts" data-edge-key="0" data-edge-id="visitor-proxy" data-composition-points="190,72;215,72;215,175;240,175" d="M 190 72 L 207 72 Q 215 72 215 80 L 215 167 Q 215 175 223 175 L 240 175" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="owner" data-edge-to="proxy" data-edge-label="session cookie" data-edge-key="1" data-edge-id="owner-proxy" data-composition-points="190,402;215,402;215,189;240,189" d="M 190 402 L 207 402 Q 215 402 215 394 L 215 197 Q 215 189 223 189 L 240 189" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="owner" data-edge-to="proxy" data-edge-label="cookie or token" data-edge-key="1" data-edge-id="owner-proxy" data-composition-points="190,402;215,402;215,189;240,189" d="M 190 402 L 207 402 Q 215 402 215 394 L 215 197 Q 215 189 223 189 L 240 189" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         <path data-edge-from="proxy" data-edge-to="api-public" data-edge-label="allowlisted paths" data-edge-key="2" data-edge-id="proxy-public" data-composition-points="390,175;415,175;415,72;440,72" d="M 390 175 L 407 175 Q 415 175 415 167 L 415 80 Q 415 72 423 72 L 440 72" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <path data-edge-from="proxy" data-edge-to="api-private" data-edge-label="owner only" data-edge-key="3" data-edge-id="proxy-private" data-composition-points="390,189;415,189;415,402;440,402" d="M 390 189 L 407 189 Q 415 189 415 197 L 415 394 Q 415 402 423 402 L 440 402" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         <path data-edge-from="api-public" data-edge-to="availability" data-edge-label="open slots" data-edge-key="4" data-edge-id="public-availability" data-composition-points="590,65;640,65" d="M 590 65 L 640 65" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
@@ -5067,8 +5067,8 @@
         <text data-detail="context" x="115" y="86" class="t-muted" font-size="9" text-anchor="middle">/book, /manage, chat</text>
         </g>
 
-        <g id="node-owner" data-node-id="owner" data-node-label="Owner" tabindex="0" role="button" aria-label="Focus Owner, web, phone, Slack, MCP, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="web, phone, Slack, MCP" data-node-context="Architecture component">
-          <title>Owner · web, phone, Slack, MCP · Architecture component</title>
+        <g id="node-owner" data-node-id="owner" data-node-label="Owner" tabindex="0" role="button" aria-label="Focus Owner, web, chat, MCP, glasses, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="web, chat, MCP, glasses" data-node-context="Architecture component">
+          <title>Owner · web, chat, MCP, glasses · Architecture component</title>
           <rect x="40" y="370" width="150" height="64" rx="6" class="c-mask"/>
           <rect x="40" y="370" width="150" height="64" rx="6" class="c-external" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(46 376) scale(0.6875)">
@@ -5076,7 +5076,7 @@
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="115" y="400" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Owner</text>
-        <text data-detail="context" x="115" y="416" class="t-muted" font-size="9" text-anchor="middle">web, phone, Slack, MCP</text>
+        <text data-detail="context" x="115" y="416" class="t-muted" font-size="9" text-anchor="middle">web, chat, MCP, glasses</text>
         </g>
 
         <g id="node-proxy" data-node-id="proxy" data-node-label="Auth gate" tabindex="0" role="button" aria-label="Focus Auth gate, src/proxy.ts, Vercel: Next.js app, Fluid Compute" aria-pressed="false" data-node-kind="security" data-node-sublabel="src/proxy.ts" data-node-context="Vercel: Next.js app, Fluid Compute">
@@ -5251,9 +5251,9 @@
           <rect x="154.8" y="103.5" width="120.39999999999999" height="14" rx="3" class="c-mask"/>
           <text x="215" y="113.5" class="t-backend" font-size="8" text-anchor="middle">HTTPS, two public hosts</text>
         </g>
-        <g data-detail="context" data-edge-from="owner" data-edge-to="proxy" data-edge-label="session cookie" data-edge-key="1" data-edge-id="owner-proxy">
-          <rect x="176.4" y="275.5" width="77.2" height="14" rx="3" class="c-mask"/>
-          <text x="215" y="285.5" class="t-muted" font-size="8" text-anchor="middle">session cookie</text>
+        <g data-detail="context" data-edge-from="owner" data-edge-to="proxy" data-edge-label="cookie or token" data-edge-key="1" data-edge-id="owner-proxy">
+          <rect x="174" y="275.5" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="215" y="285.5" class="t-muted" font-size="8" text-anchor="middle">cookie or token</text>
         </g>
         <g data-detail="context" data-edge-from="proxy" data-edge-to="api-public" data-edge-label="allowlisted paths" data-edge-key="2" data-edge-id="proxy-public">
           <rect x="369.2" y="103.5" width="91.6" height="14" rx="3" class="c-mask"/>

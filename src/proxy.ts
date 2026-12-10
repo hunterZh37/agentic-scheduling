@@ -59,6 +59,12 @@ const PUBLIC_PREFIXES = [
   // auth (public tools unauthenticated; private tools require MCP_TOKEN), so
   // the session gate must not block it.
   "/api/mcp",
+  // The owner's smart glasses (Even G2 plugin). Public to the session gate
+  // because the glasses have no cookie; the route does its OWN bearer-token
+  // auth (GLASSES_TOKEN) and refuses everything without it.
+  "/api/agent/ask",
+  // The glasses' always-on Today list. Same bearer-token auth as /api/agent/ask.
+  "/api/agent/today",
 ];
 
 // Run on everything except Next internals and static assets.

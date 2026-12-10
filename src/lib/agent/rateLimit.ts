@@ -234,3 +234,21 @@ export function checkRescheduleAllowed(key: string, now = Date.now()): RateDecis
   bucket.messageCount += 1;
   return { ok: true };
 }
+
+// The owner's glasses (POST /api/agent/ask). One identity (the owner), so one
+// bucket: a brake on a leaked GLASSES_TOKEN running up the model bill. Same
+// single-process scope as the limits above.
+const GLASSES_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+export const MAX_GLASSES_MESSAGES = 60;
+const glassesBucket: Bucket = { windowStart: 0, messageCount: 0 };
+
+/// Count one glasses message. Rejects past MAX_GLASSES_MESSAGES per hour.
+export function checkGlassesAllowed(now = Date.now()): boolean {
+  if (now - glassesBucket.windowStart >= GLASSES_WINDOW_MS) {
+    glassesBucket.windowStart = now;
+    glassesBucket.messageCount = 0;
+  }
+  if (glassesBucket.messageCount >= MAX_GLASSES_MESSAGES) return false;
+  glassesBucket.messageCount += 1;
+  return true;
+}

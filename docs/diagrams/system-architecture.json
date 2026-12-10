@@ -69,7 +69,7 @@
       "id": "owner",
       "type": "external",
       "label": "Owner",
-      "sublabel": "web, phone, Slack, MCP",
+      "sublabel": "web, chat, MCP, glasses",
       "pos": [
         40,
         370
@@ -306,7 +306,7 @@
       "id": "owner-proxy",
       "from": "owner",
       "to": "proxy",
-      "label": "session cookie"
+      "label": "cookie or token"
     },
     {
       "id": "proxy-public",

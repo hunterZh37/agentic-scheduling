@@ -5,10 +5,9 @@ import { DateTime } from "luxon";
 import { OWNER_TIMEZONE } from "@/lib/clientConfig";
 import { locationHref, locationLabel } from "@/lib/maps";
 import { centeredScrollTop, nearestScroller } from "@/lib/dom/centerInScroller";
-import { dayBlockItems, mergeTimeline } from "./timeline";
+import { buildAgendaItems } from "./agenda";
 import { scheduleView, type ScheduleView } from "@/lib/dom/scheduleView";
 import { useScrollEdges } from "@/lib/dom/scrollEdges";
-import { accountVar } from "@/lib/design/accounts";
 import { friendlyRecurrence, presetToRule, recurrenceEnded, type RecurrencePreset } from "@/lib/recurrence/friendly";
 import { formatRange, relativeDayTime, isOvernight } from "@/lib/timeFormat";
 import { EventModal } from "@/components/calendar/EventModal";
@@ -746,85 +745,10 @@ export function BlocksPane({ blocksOverride, bookingsOverride, eventsOverride, s
 
   // Everything happening on the selected day — calendar events, reserved-block
   // occurrences, bookings, and timed todos — merged into one time-sorted checklist.
-  const agendaItems = useMemo<AgendaItem[]>(() => {
-    const items: AgendaItem[] = [
-      ...events.map((ev) => ({
-        // Include start AND account: some providers return the same id for
-        // multiple occurrences on a day, and one meeting present on two
-        // connected calendars comes back twice with the same id and start.
-        // Either collision makes React drop or duplicate a row (check one →
-        // both).
-        key: `event:${ev.id}:${ev.start}:${ev.accountEmail}`,
-        kind: "event" as const,
-        title: ev.title,
-        start: ev.start,
-        end: ev.end,
-        allDay: ev.allDay,
-        colorVar: accountVar(ev.accountEmail),
-        eventId: ev.id,
-        accountEmail: ev.accountEmail,
-        location: ev.location,
-        description: ev.description,
-        videoLink: ev.videoLink,
-        organizer: ev.organizer,
-        attendees: ev.attendees,
-        reminders: ev.reminders,
-        htmlLink: ev.htmlLink,
-      })),
-      // Reserved blocks are deliberately NOT merged in here. They live in the
-      // "Reserved time" section below, which lists the block itself rather than
-      // its per-day occurrences. Listing both meant standing commitments (sleep,
-      // gym, a multi-day hold) repeated down the day alongside the things that
-      // are actually happening, and a long block could fill the agenda outright.
-      ...dayBookings
-        .filter((b) => b.status === "confirmed")
-        .map((b) => ({
-          key: `booking:${b.id}`,
-          kind: "booking" as const,
-          title: b.title,
-          start: b.start,
-          end: b.end,
-          allDay: false,
-          colorVar: "--state-booking",
-          attendeeName: b.attendeeName,
-          attendeeEmail: b.attendeeEmail,
-          bookingId: b.id,
-        })),
-      ...timedTodos.map((t) => ({
-        key: `todo:${t.id}`,
-        kind: "todo" as const,
-        title: t.title,
-        start: t.startTime!,
-        end: t.endTime!,
-        allDay: false,
-        colorVar: "--accent",
-        todoId: t.id,
-        done: t.done,
-        carriedOver: !!t.rolledFromId,
-        recurring: !!t.recurringTodoId,
-        items: t.items,
-        notes: t.notes,
-        location: t.location ?? undefined,
-        videoLink: t.videoLink ?? undefined,
-        phone: t.phone ?? undefined,
-      })),
-      ...dayBirthdays.map((b) => ({
-        key: `birthday:${b.id}`,
-        kind: "birthday" as const,
-        title: `${b.name}'s birthday${b.age != null ? ` (turns ${b.age})` : ""}`,
-        start: b.date,
-        end: b.date,
-        allDay: true,
-        colorVar: "--state-birthday",
-      })),
-    ];
-    const sorted = items.sort(
-      (a, b) => Number(a.allDay) - Number(b.allDay) || a.start.localeCompare(b.start)
-    );
-    // Timeline: the day's block occurrences join the list in clock order, so
-    // the day reads "Sleep, Breakfast, the meeting, Gym" (owner, 2026-10-02).
-    return view === "timeline" ? mergeTimeline(sorted, dayBlockItems(blocks, selectedDay)) : sorted;
-  }, [events, dayBookings, timedTodos, dayBirthdays, view, blocks, selectedDay]);
+  const agendaItems = useMemo<AgendaItem[]>(
+    () => buildAgendaItems({ events, dayBookings, timedTodos, dayBirthdays, blocks, day: selectedDay, view }),
+    [events, dayBookings, timedTodos, dayBirthdays, view, blocks, selectedDay]
+  );
 
   // The pane scroller is always mounted (content changes are observed inside
   // the hook); the Today list mounts only when it has rows or the add card is

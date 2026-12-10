@@ -122,6 +122,22 @@ await check("private API requires a session", async () => {
   return { ok: r.status === 401, detail: `status=${r.status} (want 401)` };
 });
 
+// The glasses endpoint runs the FULL private agent, so it must refuse a request
+// with no token: 401 when GLASSES_TOKEN is set, 503 when the route is off. A
+// redirect means the proxy is not letting it through to its own auth; a 200
+// means it answered with no token at all.
+await check("glasses endpoints refuse a request with no token", async () => {
+  const r = await get("/api/agent/ask", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text: "smoke" }),
+  });
+  const state = r.status === 401 ? "on" : r.status === 503 ? "off (GLASSES_TOKEN not set)" : "WRONG";
+  const t = await get("/api/agent/today");
+  const ok = (r.status === 401 || r.status === 503) && (t.status === 401 || t.status === 503);
+  return { ok, detail: `ask=${r.status} ${state}, today=${t.status}` };
+});
+
 await check("a static-asset suffix does NOT bypass the auth gate", async () => {
   const bad = [];
   for (const suffix of [".js", ".css", ".png", ".txt"]) {
