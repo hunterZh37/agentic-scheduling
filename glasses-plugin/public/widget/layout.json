@@ -1,17 +1,21 @@
 {
   "card": {
-    "containerTotalNum": 2,
+    "containerTotalNum": 4,
     "textObject": [
-      { "containerID": 1, "containerName": "title", "xPosition": 16, "yPosition": 16, "width": 320, "height": 28, "content": "Today" },
-      { "containerID": 2, "containerName": "card", "xPosition": 16, "yPosition": 52, "width": 320, "height": 224, "content": "" }
+      { "containerID": 1, "containerName": "date", "xPosition": 16, "yPosition": 16, "width": 228, "height": 28, "content": "Today" },
+      { "containerID": 2, "containerName": "clock", "xPosition": 252, "yPosition": 16, "width": 84, "height": 28, "content": "", "textColor": 2 },
+      { "containerID": 3, "containerName": "cardTimes", "xPosition": 16, "yPosition": 56, "width": 72, "height": 224, "content": "", "textColor": 2 },
+      { "containerID": 4, "containerName": "cardTasks", "xPosition": 96, "yPosition": 56, "width": 240, "height": 224, "content": "" }
     ],
     "imageObject": []
   },
   "expanded": {
-    "containerTotalNum": 2,
+    "containerTotalNum": 4,
     "textObject": [
-      { "containerID": 1, "containerName": "title", "xPosition": 24, "yPosition": 16, "width": 528, "height": 28, "content": "Today" },
-      { "containerID": 3, "containerName": "expanded", "xPosition": 24, "yPosition": 52, "width": 528, "height": 224, "content": "" }
+      { "containerID": 1, "containerName": "date", "xPosition": 24, "yPosition": 16, "width": 400, "height": 28, "content": "Today" },
+      { "containerID": 2, "containerName": "clock", "xPosition": 464, "yPosition": 16, "width": 88, "height": 28, "content": "", "textColor": 2 },
+      { "containerID": 3, "containerName": "expandedTimes", "xPosition": 24, "yPosition": 56, "width": 80, "height": 224, "content": "", "textColor": 2 },
+      { "containerID": 4, "containerName": "expandedTasks", "xPosition": 112, "yPosition": 56, "width": 440, "height": 224, "content": "" }
     ],
     "imageObject": []
   }

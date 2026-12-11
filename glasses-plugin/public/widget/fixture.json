@@ -1,8 +1,13 @@
 {
-  "config": { "k": "preview" },
+  "config": {
+    "k": "preview"
+  },
   "response": {
-    "title": "Today Thu Dec 10",
-    "card": "- Write HRI SDC reviews (4)\n- Work on O1-A hackathon\n- 3:42p ewfawef",
-    "expanded": "- Write HRI SDC reviews (4)\n- Work on O1-A hackathon\nx 11:00a Meeting with Lukas\n-- now 3:43 PM --\n- 3:42p ewfawef"
+    "date": "Thu Dec 10",
+    "clock": "4:28 PM",
+    "cardTimes": "\n11:00a\n3:42p\nnow",
+    "cardTasks": "Write HRI SDC revie...\nx Meeting with Lukas\newfawef\n- - - - - - - - - - -",
+    "expandedTimes": "\n11:00a\n3:42p\nnow",
+    "expandedTasks": "Write HRI SDC reviews (4) – due Dec 1...\nx Meeting with Lukas\newfawef\n- - - - - - - - - - -"
   }
 }

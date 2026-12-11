@@ -4,7 +4,9 @@
   "config": {
     "k": {
       "type": "string",
-      "source": { "localStorage": "alex.widgetKey" },
+      "source": {
+        "localStorage": "alex.widgetKey"
+      },
       "required": true
     }
   },
@@ -18,26 +20,51 @@
       "method": "GET",
       "url": "https://bookwithhunter.com/api/agent/widget",
       "query": {
-        "k": { "from": "config.k" }
+        "k": {
+          "from": "config.k"
+        }
       }
     },
     "responseMap": {
-      "title": "$.title",
-      "card": "$.card",
-      "expanded": "$.expanded"
+      "date": "$.date",
+      "clock": "$.clock",
+      "cardTimes": "$.cardTimes",
+      "cardTasks": "$.cardTasks",
+      "expandedTimes": "$.expandedTimes",
+      "expandedTasks": "$.expandedTasks"
     }
   },
   "defaultData": {
-    "config": { "k": "preview" },
+    "config": {
+      "k": "preview"
+    },
     "response": {
-      "title": "Today",
-      "card": "Loading...",
-      "expanded": "Loading..."
+      "date": "Today",
+      "clock": "",
+      "cardTimes": "",
+      "cardTasks": "Loading...",
+      "expandedTimes": "",
+      "expandedTasks": "Loading..."
     }
   },
   "bindings": {
-    "title": { "from": "data.title" },
-    "card": { "from": "data.card" },
-    "expanded": { "from": "data.expanded" }
+    "date": {
+      "from": "data.date"
+    },
+    "clock": {
+      "from": "data.clock"
+    },
+    "cardTimes": {
+      "from": "data.cardTimes"
+    },
+    "cardTasks": {
+      "from": "data.cardTasks"
+    },
+    "expandedTimes": {
+      "from": "data.expandedTimes"
+    },
+    "expandedTasks": {
+      "from": "data.expandedTasks"
+    }
   }
 }
