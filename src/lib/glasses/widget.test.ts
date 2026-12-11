@@ -27,15 +27,19 @@ describe("widget text", () => {
   it("Card shows every item the dashboard shows, finished and past ones included (#78)", () => {
     const t = buildWidgetText(today);
     expect(t.title).toBe("Today Thu Dec 10");
-    expect(t.card).toBe("- Write HRI SDC reviews (4)\nx 11:00a Meeting with Lukas\n- 3:42p ewfawef");
-    expect(t.card.split("\n")).toHaveLength(today.rows.length);
+    expect(t.card).toBe(
+      "- Write HRI SDC reviews (4)\nx 11:00a Meeting with Lukas\n-- now 3:43 PM --\n- 3:42p ewfawef"
+    );
+    // one line per Today row, plus the now-line
+    expect(t.card.split("\n")).toHaveLength(today.rows.length + 1);
     expect(t.expanded).toBe(
       "- Write HRI SDC reviews (4)\nx 11:00a Meeting with Lukas\n-- now 3:43 PM --\n- 3:42p ewfawef"
     );
   });
 
-  it("says there is nothing today when the list is empty", () => {
-    expect(buildWidgetText({ ...today, rows: [], nowIndex: 0 }).card).toBe("Nothing on today.");
+  it("keeps the now-line on an empty day, and says nothing is on without one", () => {
+    expect(buildWidgetText({ ...today, rows: [], nowIndex: 0 }).card).toBe("-- now 3:43 PM --");
+    expect(buildWidgetText({ ...today, rows: [], nowIndex: -1 }).card).toBe("Nothing on today.");
   });
 
   it("never exceeds the line count or the 512-byte cap, and says how many it left out", () => {

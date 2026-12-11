@@ -52,17 +52,17 @@ export function fitLines(lines: string[], maxLines: number, maxBytes = WIDGET_TE
   return out.join("\n") || "Nothing on today.";
 }
 
-/// Card: every item today, the same rows as the dashboard's Today list (done
-/// ones marked x). An earlier "only what is still ahead" Card hid finished and
-/// past items, so it looked like items were missing (REGRESSIONS #78).
-/// Expanded: the same rows plus the now-line, like the lens.
+/// Card and Expanded: every item today, the same rows as the dashboard's Today
+/// list (done ones marked x), with the now-line where the dashboard draws its
+/// red current-time line. An earlier "only what is still ahead" Card hid
+/// finished and past items, so it looked like items were missing (#78). The
+/// time is the moment of the last refresh, up to the widget's 2-minute interval.
 export function buildWidgetText(t: LensToday): WidgetText {
   const rows = t.rows.map(widgetLine);
-  const withNow = [...rows];
-  if (t.nowIndex >= 0) withNow.splice(t.nowIndex, 0, `-- now ${t.now} --`);
+  if (t.nowIndex >= 0) rows.splice(t.nowIndex, 0, `-- now ${t.now} --`);
   return {
     title: `Today ${t.date}`,
     card: fitLines(rows, CARD_LINES),
-    expanded: fitLines(withNow, EXPANDED_LINES),
+    expanded: fitLines(rows, EXPANDED_LINES),
   };
 }
