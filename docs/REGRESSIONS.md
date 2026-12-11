@@ -703,6 +703,7 @@ spam the owner.
 | # | Symptom you reported | Cause | Guard |
 |---|---|---|---|
 | 77 | "updates do not happen in real-time with newly added events": an actionable added on the dashboard at 3:42 PM was not on the lens | Two delays stacked: `/api/agent/today` cached its sources for 2 minutes per server instance, and the plugin polled once a minute, so a new item could take up to 3 minutes to appear. Reproduced: the live feed showed the item only after the cache window | `test` `src/app/api/agent/today/route.test.ts`: a repeat poll inside 15 s is served from cache, a poll after 15 s reloads, and `fresh=1` always reloads (fails on the old 2-minute cache). The plugin polls every 15 s while open and sends `fresh=1` right after Alex answers, on foreground and on Refresh. Lens timing on the real glasses: `manual` |
+| 78 | "why is the widget displaying missing items": the Dashboard Card showed 2 of the 4 items on the dashboard's Today list | By design the Card listed only what was still ahead, so it dropped a finished event ("Meeting with Lukas") and an actionable whose time had passed ("ewfawef", 3:42–3:48 PM). Reproduced from the live feed at 4:21 PM: 4 rows, Card 2 lines | `test` `src/lib/glasses/widget.test.ts`: the Card has one line per Today row, finished items marked `x`. How it looks on the real Dashboard: `manual` |
 
 ## Known gaps
 

@@ -28,7 +28,7 @@ describe("GET /api/agent/widget", () => {
   it("answers the derived widget key with the widget text", async () => {
     const res = await GET(req(widgetKey(TOKEN)));
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ title: "Today Thu Dec 10", card: "All clear for the rest of today." });
+    expect(await res.json()).toMatchObject({ title: "Today Thu Dec 10", card: "Nothing on today." });
   });
 
   it("refuses no key, a wrong key, and the glasses token itself (it must never ride in a URL)", async () => {

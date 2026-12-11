@@ -52,16 +52,17 @@ export function fitLines(lines: string[], maxLines: number, maxBytes = WIDGET_TE
   return out.join("\n") || "Nothing on today.";
 }
 
-/// Card: what is still ahead (unfinished actionables, then what has not ended).
-/// Expanded: the whole day with the now-line, like the lens.
+/// Card: every item today, the same rows as the dashboard's Today list (done
+/// ones marked x). An earlier "only what is still ahead" Card hid finished and
+/// past items, so it looked like items were missing (REGRESSIONS #78).
+/// Expanded: the same rows plus the now-line, like the lens.
 export function buildWidgetText(t: LensToday): WidgetText {
-  const nowAt = t.nowIndex < 0 ? t.rows.length : t.nowIndex;
-  const ahead = t.rows.filter((r, i) => !r.done && (r.time === null || i >= nowAt));
-  const all = t.rows.map(widgetLine);
-  if (t.nowIndex >= 0) all.splice(t.nowIndex, 0, `-- now ${t.now} --`);
+  const rows = t.rows.map(widgetLine);
+  const withNow = [...rows];
+  if (t.nowIndex >= 0) withNow.splice(t.nowIndex, 0, `-- now ${t.now} --`);
   return {
     title: `Today ${t.date}`,
-    card: ahead.length ? fitLines(ahead.map(widgetLine), CARD_LINES) : "All clear for the rest of today.",
-    expanded: fitLines(all, EXPANDED_LINES),
+    card: fitLines(rows, CARD_LINES),
+    expanded: fitLines(withNow, EXPANDED_LINES),
   };
 }
