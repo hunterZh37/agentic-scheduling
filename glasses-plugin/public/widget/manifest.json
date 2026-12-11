@@ -1,0 +1,43 @@
+{
+  "layout": "layout.json",
+  "icon": "icon.png",
+  "config": {
+    "k": {
+      "type": "string",
+      "source": { "localStorage": "alex.widgetKey" },
+      "required": true
+    }
+  },
+  "interval": {
+    "seconds": 120
+  },
+  "data": {
+    "interval": 120,
+    "endpoint": "https://bookwithhunter.com/api/agent/widget",
+    "request": {
+      "method": "GET",
+      "url": "https://bookwithhunter.com/api/agent/widget",
+      "query": {
+        "k": { "from": "config.k" }
+      }
+    },
+    "responseMap": {
+      "title": "$.title",
+      "card": "$.card",
+      "expanded": "$.expanded"
+    }
+  },
+  "defaultData": {
+    "config": { "k": "preview" },
+    "response": {
+      "title": "Today",
+      "card": "Loading...",
+      "expanded": "Loading..."
+    }
+  },
+  "bindings": {
+    "title": { "from": "data.title" },
+    "card": { "from": "data.card" },
+    "expanded": { "from": "data.expanded" }
+  }
+}

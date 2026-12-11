@@ -134,8 +134,10 @@ await check("glasses endpoints refuse a request with no token", async () => {
   });
   const state = r.status === 401 ? "on" : r.status === 503 ? "off (GLASSES_TOKEN not set)" : "WRONG";
   const t = await get("/api/agent/today");
-  const ok = (r.status === 401 || r.status === 503) && (t.status === 401 || t.status === 503);
-  return { ok, detail: `ask=${r.status} ${state}, today=${t.status}` };
+  const w = await get("/api/agent/widget");
+  const refused = (s) => s === 401 || s === 503;
+  const ok = refused(r.status) && refused(t.status) && refused(w.status);
+  return { ok, detail: `ask=${r.status} ${state}, today=${t.status}, widget=${w.status}` };
 });
 
 await check("a static-asset suffix does NOT bypass the auth gate", async () => {

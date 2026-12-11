@@ -1,6 +1,6 @@
 // Request parsing and token check for POST /api/agent/ask (the owner's glasses).
 // Kept out of the route file because Next.js allows only handler exports there.
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { ChatMessage } from "./run";
 
 const MAX_TEXT = 2000;
@@ -67,4 +67,20 @@ export function decodeAudio(b64: unknown): { pcm: Uint8Array } | { error: string
   // Under a quarter second is a stray tap, not speech.
   if (pcm.length < 16000 / 2) return { error: "audio_too_short" };
   return { pcm };
+}
+
+/// The glasses Dashboard widget's key. The Even app fetches widget data itself
+/// and cannot send an Authorization header, so the credential must ride in the
+/// URL, where request logs can see it. This key is therefore NOT the glasses
+/// token: it is derived from it (HMAC), only /api/agent/widget accepts it, and
+/// that route is read-only. A leaked key shows today's list and nothing more;
+/// rotating GLASSES_TOKEN revokes it. The plugin derives the same value with
+/// WebCrypto (glasses-plugin/src/phone.ts, widgetKeyFor).
+export function widgetKey(glassesToken: string): string {
+  return createHmac("sha256", glassesToken).update("alex-today-widget").digest("hex").slice(0, 40);
+}
+
+export function widgetKeyMatches(glassesToken: string, presented: string | null): boolean {
+  if (!presented) return false;
+  return timingSafeEqual(digest(presented), digest(widgetKey(glassesToken)));
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { DateTime } from "luxon";
 import { optionalEnv } from "@/lib/env";
 import { OWNER_TIMEZONE } from "@/lib/clientConfig";
-import { tokenMatches, GLASSES_CORS } from "@/lib/agent/glassesAsk";
+import { tokenMatches, widgetKey, GLASSES_CORS } from "@/lib/agent/glassesAsk";
 import { buildLensToday, loadTodaySources, type TodaySources } from "@/lib/glasses/today";
 
 export const runtime = "nodejs";
@@ -48,7 +48,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (fresh || !cache || cache.day !== dayKey || now.toMillis() - cache.at > CACHE_MS) {
     cache = { at: now.toMillis(), day: dayKey, src: await loadTodaySources(day) };
   }
-  return NextResponse.json(buildLensToday(cache.src, day, now, OWNER_TIMEZONE, view), {
+  // widgetKey: the read-only key the Dashboard widget sends in its URL. Handed
+  // to the plugin here (this route needs the full token), which stores it where
+  // the widget's config reads it.
+  return NextResponse.json({ ...buildLensToday(cache.src, day, now, OWNER_TIMEZONE, view), widgetKey: widgetKey(expected) }, {
     headers: { ...GLASSES_CORS, "cache-control": "no-store" },
   });
 }

@@ -22,6 +22,8 @@ export interface Today {
   rows: TodayRow[]
   nowIndex: number
   warnings: string[]
+  /// Read-only key for the Dashboard widget (see public/widget/manifest.json).
+  widgetKey?: string
 }
 
 /// Lines per lens page. A line is ~27 px on the 288 px lens: header, a gap and

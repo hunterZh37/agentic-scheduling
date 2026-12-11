@@ -93,6 +93,7 @@ async function refreshToday(jumpToNow = false, fresh = false) {
   if (!token) return
   try {
     today = await getToday(token, fresh)
+    void storeWidgetKey(today.widgetKey)
     if (jumpToNow) page = pageOfLine(todayLines(today).nowLine)
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) {
@@ -103,6 +104,17 @@ async function refreshToday(jumpToNow = false, fresh = false) {
     }
   }
   if (mode === 'today' || mode === 'setup') await render()
+}
+
+/// The Dashboard widget reads its key from this SDK storage key (its manifest
+/// binds config.k to it). Written only when it changes.
+const WIDGET_KEY = 'alex.widgetKey'
+let storedWidgetKey = ''
+async function storeWidgetKey(k: string | undefined) {
+  if (!k || k === storedWidgetKey) return
+  const ok = await q(() => bridge.setLocalStorage(WIDGET_KEY, k))
+  if (ok) storedWidgetKey = k
+  else console.warn('[alex] could not store the widget key')
 }
 
 // --- talking to Alex ----------------------------------------------------------

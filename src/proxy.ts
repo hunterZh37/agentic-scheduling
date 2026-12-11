@@ -65,6 +65,9 @@ const PUBLIC_PREFIXES = [
   "/api/agent/ask",
   // The glasses' always-on Today list. Same bearer-token auth as /api/agent/ask.
   "/api/agent/today",
+  // The glasses Dashboard widget. Read-only; its own derived key (`k`), since
+  // the Even app that polls it cannot send an Authorization header.
+  "/api/agent/widget",
 ];
 
 // Run on everything except Next internals and static assets.
